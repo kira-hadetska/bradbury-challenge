@@ -8,10 +8,9 @@ import * as cheerio from 'cheerio';
 const LIBRARY_PATH = new URL('../data/library.json', import.meta.url);
 
 /**
- * спільний заголовок User-Agent для всіх HTTP-запитів (і RSS, і HTML),
- * щоб сервери не блокували скрипт як підозрілого бота
+ * чесний спільний заголовок User-Agent для всіх HTTP-запитів (і RSS, і HTML)
  */
-const USER_AGENT = 'Mozilla/5.0 (compatible; BradburyChallengeBot/1.0)';
+const USER_AGENT = 'BradburyChallenge/1.0 (https://github.com/kira-hadetska/bradbury-challenge)';
 
 /**
  * єдиний список джерел за категоріями;
@@ -36,6 +35,12 @@ const SOURCES = {
             url: 'https://poems.com.ua/section/klasychna-poeziia/',
             selector: '.poems_card_title a',
         },
+        {
+            type: 'html',
+            name: 'Poems.com.ua',
+            url: 'https://poems.com.ua/section/suchasna-poeziia/',
+            selector: '.poems_card_title a',
+        },
     ],
     essays: [
         {
@@ -49,12 +54,28 @@ const SOURCES = {
             url: 'https://kontur.media/feed/',
         },
         {
+            type: 'rss',
+            name: 'Postimpreza',
+            url: 'https://postimpreza.org/texts/feed/',
+        },
+        {
+            type: 'rss',
+            name: 'Сенсор',
+            url: 'https://sensormedia.com.ua/category/essays/feed/',
+        },
+        {
             type: 'html',
             name: 'Амнезія',
             url: 'https://amnesia.in.ua/all',
             selector: '.t404__title',
             descrSelector: '.t404__descr',
             onlyUkrainian: true,
+        },
+        {
+            type: 'html',
+            name: 'Спільне',
+            url: 'https://commons.com.ua/uk/articles/',
+            selector: '.articles-list .article-title a',
         },
     ],
     stories: [
@@ -82,7 +103,11 @@ const SOURCES = {
  */
 const rssParser = new Parser({
     timeout: 15000,
-    headers: { 'User-Agent': USER_AGENT },
+    headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+        'Accept-Language': 'uk-UA,uk;q=0.9',
+    },
 });
 
 /**
