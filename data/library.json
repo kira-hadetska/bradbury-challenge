@@ -374,6 +374,16 @@
       "title": "Дощ",
       "url": "https://poems.com.ua/poems/doshch-3/",
       "source": "Poems.com.ua"
+    },
+    {
+      "title": "Ніна Коваленко-Кобеняк. «Журавка моя білокрила»",
+      "url": "https://litgazeta.com.ua/poetry/nina-kovalenko-kobeniak-zhuravka-moia-bilokryla/",
+      "source": "Українська літературна газета"
+    },
+    {
+      "title": "Олег Гнатюк. «Осяйна Ладо – мрій моїх свічадо…»",
+      "url": "https://litgazeta.com.ua/poetry/oleh-hnatiuk-osiajna-lado-mrij-moikh-svichado/",
+      "source": "Українська літературна газета"
     }
   ],
   "essays": [
@@ -1051,6 +1061,11 @@
       "title": "Вчимося розуміти Велике чорнобильське прискорення",
       "url": "https://commons.com.ua/uk/vchymosia-rozumity-velyke-chornobylske-pryskorennia/",
       "source": "Спільне"
+    },
+    {
+      "title": "Святвечір на Покутті",
+      "url": "https://postimpreza.org/texts/sviatvechir-na-pokutti",
+      "source": "Postimpreza"
     }
   ],
   "stories": [
@@ -1342,6 +1357,11 @@
     {
       "title": "Артем Колесник. «Голос уві сні»",
       "url": "https://litgazeta.com.ua/prose/artem-kolesnyk-holos-uvi-sni/",
+      "source": "Українська літературна газета"
+    },
+    {
+      "title": "Юрій Бондаренко. «П’єдестал»",
+      "url": "https://litgazeta.com.ua/prose/iurij-bondarenko-p-iedestal/",
       "source": "Українська літературна газета"
     }
   ]
