@@ -156,6 +156,7 @@ function renderCards() {
         const link = card.querySelector('.card-link');
         const readBtn = card.querySelector('.read');
         const changeBtn = card.querySelector('.change');
+        const note = card.querySelector('.card-note');
 
         // крайній випадок
         // у базі більше не залишилося непрочитаних текстів цієї категорії
@@ -165,12 +166,14 @@ function renderCards() {
             link.removeAttribute('href');
             readBtn.disabled = true;
             changeBtn.disabled = true;
+            note.hidden = true;
             continue;
         }
 
         // перевіряємо, чи прочитаний поточний текст і чи є на що його замінити
         const isRead = readUrls.has(item.url);
         const hasReplacement = getUnreadCandidates(category, item.url).length > 0;
+        const isAllRead = isRead && !hasReplacement;
 
         // другий аргумент у toggle(клас, умова)
         // додає клас якщо true, прибирає якщо false
@@ -183,6 +186,10 @@ function renderCards() {
         // оновлюємо доступність кнопок
         readBtn.disabled = false;
         changeBtn.disabled = !hasReplacement;
+
+        // показуємо примітку, якщо прочитано останній текст категорії
+        note.hidden = !isAllRead;
+        note.textContent = isAllRead ? 'Наразі це був останній текст у категорії' : '';
     }
 }
 
