@@ -21,11 +21,6 @@ const SOURCES = {
     poems: [
         {
             type: 'rss',
-            name: 'Українська літературна газета',
-            url: 'https://litgazeta.com.ua/category/poetry/feed/',
-        },
-        {
-            type: 'rss',
             name: 'UABook',
             url: 'https://uabook.com.ua/category/virsh/feed/',
         },
@@ -33,13 +28,17 @@ const SOURCES = {
             type: 'html',
             name: 'Poems.com.ua',
             url: 'https://poems.com.ua/section/klasychna-poeziia/',
-            selector: '.poems_card_title a',
+            pageUrl: 'https://poems.com.ua/section/klasychna-poeziia/page/{page}/',
+            maxPages: 15,
+            selector: '.category_work_link .category_work_title',
         },
         {
             type: 'html',
             name: 'Poems.com.ua',
             url: 'https://poems.com.ua/section/suchasna-poeziia/',
-            selector: '.poems_card_title a',
+            pageUrl: 'https://poems.com.ua/section/suchasna-poeziia/page/{page}/',
+            maxPages: 15,
+            selector: '.category_work_link .category_work_title',
         },
     ],
     essays: [
@@ -65,35 +64,31 @@ const SOURCES = {
         },
         {
             type: 'html',
-            name: 'Амнезія',
-            url: 'https://amnesia.in.ua/all',
-            selector: '.t404__title',
-            descrSelector: '.t404__descr',
-            onlyUkrainian: true,
-        },
-        {
-            type: 'html',
             name: 'Спільне',
             url: 'https://commons.com.ua/uk/articles/',
+            pageUrl: 'https://commons.com.ua/uk/articles/page/{page}/',
+            maxPages: 15,
             selector: '.articles-list .article-title a',
         },
     ],
     stories: [
         {
             type: 'rss',
-            name: 'Українська літературна газета',
-            url: 'https://litgazeta.com.ua/category/prose/feed/',
+            name: 'UABook',
+            url: 'https://uabook.com.ua/category/novela/feed/',
         },
         {
             type: 'rss',
-            name: 'UABook',
-            url: 'https://uabook.com.ua/category/novela/feed/',
+            name: 'Зоряна Фортеця',
+            url: 'https://short.starfort.in.ua/category/scenario/feed/',
         },
         {
             type: 'html',
             name: 'Poems.com.ua',
             url: 'https://poems.com.ua/section/proza/',
-            selector: '.poems_card_title a',
+            pageUrl: 'https://poems.com.ua/section/proza/page/{page}/',
+            maxPages: 15,
+            selector: '.category_work_link .category_work_title',
         },
     ],
 };
@@ -142,6 +137,13 @@ function cleanText(text) {
 }
 
 /**
+ * ставить асинхронну паузу на вказану кількість мілісекунд
+ */
+function delay(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
  * перевіряє, чи текст написаний українською
  */
 function isUkrainianText(text) {
@@ -170,16 +172,19 @@ async function fetchRssItems(source) {
 }
 
 /**
- * завантажує HTML-сторінку через fetch і витягує тексти за допомогою cheerio та CSS-селектора
+ * завантажує одну HTML-сторінку і витягує тексти за CSS-селектором
  */
-async function fetchHtmlItems(source) {
-    const response = await fetch(source.url, {
+async function fetchHtmlPage(url, source, page = 1) {
+    const response = await fetch(url, {
         headers: { 'User-Agent': USER_AGENT },
-        // скасовуємо запит, якщо сайт не відповідає довше 15 секунд
         signal: AbortSignal.timeout(15000),
     });
 
-    // fetch не кидає помилку на 404/500 автоматично, тому перевіряємо статус
+    // 404 - нормальний сигнал кінця пагінації лише після 1-ї сторінки
+    if (response.status === 404 && page > 1) {
+        return null;
+    }
+
     if (!response.ok) {
         throw new Error(`HTTP статус ${response.status}`);
     }
@@ -192,14 +197,12 @@ async function fetchHtmlItems(source) {
         const $el = $(element);
         const title = cleanText($el.text());
 
-        // шукаємо href на самому елементі, на батьківському <a> або на дочірньому <a>
         const rawHref =
             $el.closest('a').attr('href') ||
             $el.find('a').first().attr('href');
 
         if (!title || !rawHref) return;
 
-        // якщо для джерела увімкнено фільтр мови - перевіряємо заголовок разом із описом
         if (source.onlyUkrainian) {
             const descr = source.descrSelector
                 ? cleanText($el.parent().find(source.descrSelector).text())
@@ -208,12 +211,10 @@ async function fetchHtmlItems(source) {
             if (!isUkrainianText(`${title} ${descr}`)) return;
         }
 
-        // перетворюємо відносні посилання на повні URL
         let absoluteUrl;
         try {
-            absoluteUrl = new URL(rawHref, source.url).href;
+            absoluteUrl = new URL(rawHref, url).href;
         } catch {
-            // пропускаємо невалідні href
             return;
         }
 
@@ -225,6 +226,37 @@ async function fetchHtmlItems(source) {
     });
 
     return items;
+}
+
+/**
+ * обходить від 1 до source.maxPages сторінок HTML-джерела з паузою між запитами
+ */
+async function fetchHtmlItems(source) {
+    const maxPages = source.pageUrl ? (source.maxPages || 1) : 1;
+    const allItems = [];
+
+    for (let page = 1; page <= maxPages; page++) {
+        const pageUrl =
+            page === 1
+                ? source.url
+                : source.pageUrl.replace('{page}', page);
+
+        if (page > 1) {
+            // пауза 1 секунда між сторінками, щоб не перевантажувати сервер
+            await delay(1000);
+        }
+
+        const pageItems = await fetchHtmlPage(pageUrl, source, page);
+
+        // 404 або порожня сторінка - тексти закінчилися
+        if (!pageItems || pageItems.length === 0) {
+            break;
+        }
+
+        allItems.push(...pageItems);
+    }
+
+    return allItems;
 }
 
 /**
